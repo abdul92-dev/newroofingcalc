@@ -267,6 +267,55 @@
             transform: translateY(-1px);
         }
         
+        .size-result {
+            margin-top: 1.5rem;
+        }
+        
+        .result-card {
+            background: var(--background);
+            border: 2px solid var(--success);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            text-align: center;
+        }
+        
+        .result-card h5 {
+            margin: 0 0 1rem 0;
+            color: var(--success);
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+        
+        .calculated-size {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        
+        .calculation-details {
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+        
+        .use-size-button {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .use-size-button:hover {
+            background: var(--accent);
+            transform: translateY(-1px);
+        }
+        
         .results {
             margin-top: 2rem;
             padding: 2rem;
@@ -504,6 +553,18 @@
                             <button type="button" class="calculate-button" onclick="calculateRoofSize()">
                                 Calculate Roof Size
                             </button>
+                            
+                            <!-- Results container -->
+                            <div class="size-result" id="sizeResult" style="display: none;">
+                                <div class="result-card">
+                                    <h5>Estimated Roof Size</h5>
+                                    <div class="calculated-size" id="calculatedSize">0 sq ft</div>
+                                    <div class="calculation-details" id="calculationDetails"></div>
+                                    <button type="button" class="use-size-button" onclick="useSizeEstimate()">
+                                        Use This Size
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -757,6 +818,9 @@
             content.classList.toggle('show');
         }
 
+        // Store the calculated size globally
+        let lastCalculatedSize = 0;
+        
         function calculateRoofSize() {
             const footprint = parseFloat(document.getElementById('footprint').value);
             const overhang = parseFloat(document.getElementById('overhang').value) || 0;
@@ -773,14 +837,48 @@
             const wasteMultiplier = 1.125;
 
             const estimatedSize = Math.round(footprint * pitchMultiplier * overhangMultiplier * wasteMultiplier);
-
-            document.getElementById('roofSize').value = estimatedSize;
             
-            // Trigger calculation
+            // Store the calculated size
+            lastCalculatedSize = estimatedSize;
+
+            // Update the results display
+            document.getElementById('calculatedSize').textContent = `${estimatedSize.toLocaleString()} sq ft`;
+            document.getElementById('calculationDetails').innerHTML = `
+                <strong>Calculation breakdown:</strong><br>
+                • Base footprint: ${footprint.toLocaleString()} sq ft<br>
+                • Pitch adjustment: +${pitch}% (×${pitchMultiplier.toFixed(2)})<br>
+                • Overhang factor: ${overhang}" (×${overhangMultiplier.toFixed(2)})<br>
+                • Waste factor: 12.5% (×${wasteMultiplier})<br>
+                <em>Final: ${footprint.toLocaleString()} × ${pitchMultiplier.toFixed(2)} × ${overhangMultiplier.toFixed(2)} × ${wasteMultiplier} = ${estimatedSize.toLocaleString()} sq ft</em>
+            `;
+            
+            // Show the results container with animation
+            const resultContainer = document.getElementById('sizeResult');
+            resultContainer.style.display = 'block';
+            resultContainer.classList.add('show');
+        }
+        
+        function useSizeEstimate() {
+            // Populate the main roof size input
+            document.getElementById('roofSize').value = lastCalculatedSize;
+            
+            // Trigger the main cost calculation
             calculateCost();
             
-            // Show success message
-            alert(`Estimated roof size: ${estimatedSize.toLocaleString()} sq ft\n\nThis includes pitch adjustment, overhang, and 12.5% waste factor.`);
+            // Hide the size estimator
+            const estimatorContent = document.getElementById('estimatorContent');
+            estimatorContent.classList.remove('show');
+            
+            // Show a brief success indication
+            const button = document.querySelector('.use-size-button');
+            const originalText = button.textContent;
+            button.textContent = '✓ Size Applied!';
+            button.style.background = 'var(--success)';
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.style.background = 'var(--primary)';
+            }, 2000);
         }
 
         // Initialize when page loads
